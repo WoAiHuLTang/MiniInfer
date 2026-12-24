@@ -1,6 +1,14 @@
 # MiniInfer
+MiniInfer —— 基于 PyTorch 的轻量级大模型推理引擎
+个人项目｜2026.12｜GitHub
 
-MiniInfer 是一个用 PyTorch 实现的单卡大语言模型推理引擎。它把 Qwen2.5 的模型前向、连续批处理、分块 Prefill、分页 KV Cache 和前缀复用放进同一个可单步调试的生成循环。Transformers 提供本地分词器、对话模板和验证用的参考模型。
+技术栈　Python、PyTorch、Transformer、PagedAttention、KV Cache、Continuous Batching
+
+项目描述　参考 vLLM 的核心设计，基于 PyTorch 搭建单卡大模型推理引擎，支持 Qwen2.5-7B-Instruct，覆盖模型权重加载、请求调度、分页缓存管理、模型前向及 Token 采样的完整推理流程。
+- 模型推理架构： 构建 Qwen2.5 Transformer 前向计算流程，涵盖 RMSNorm、RoPE、GQA、SwiGLU 等核心模块，支持 Safetensors 分片权重加载及 Greedy、Top-K、Top-P 采样。
+- 动态请求调度： 实现 Continuous Batching 与 Chunked Prefill，基于 Token Budget 和 KV Cache 容量进行请求准入与动态调度，支持 Decode 优先、混合批处理及请求动态加入与退出。
+- KV Cache 管理： 基于 Block Pool 和 Block Table 实现分页式 KV Cache 管理，完成逻辑位置到物理槽位的映射，通过引用计数及完整前缀匹配实现缓存共享与回收，结合分片计算和 Online Softmax 实现分页注意力。
+- 性能测试与分析： 在 NVIDIA A100 40GB 上开展 BF16 推理测试，完成 15 组对照实验。Batch Size 从 1 增至 64 时，输出吞吐量由 54.01 提升至 297.66 tokens/s（5.51 倍）。固定 Batch Size 为 4，调整 Token Budget 后吞吐量提升 12.99%，热前缀缓存场景下输入 Token 复用率达到 71.11%。
 
 **从一条真实请求开始。** 输入「请将“人工智能”翻译成英文，只输出译文。」后，模型返回 `Artificial Intelligence`。这两个英文单词对应 3 个可见 token，再加 1 个停止符。第一次执行用了 6 轮前向，第二次复用 32 个提示位置，只用 4 轮。下文会从源码逐步还原这两个数字。
 
