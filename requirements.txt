@@ -1,0 +1,4 @@
+# Python 3.10–3.12. On GPU servers install a CUDA build of torch first.
+torch>=2.5,<3
+transformers==4.51.3
+safetensors>=0.4.5
